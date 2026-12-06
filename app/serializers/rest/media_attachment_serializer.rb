@@ -14,7 +14,7 @@ class REST::MediaAttachmentSerializer < ActiveModel::Serializer
   end
 
   def url
-    if object.not_processed?
+    if object.not_processed? || ((object.needs_redownload? || object.discarded?) && object.remote_url.present? && !current_user.present?)
       nil
     elsif object.needs_redownload? || object.discarded?
       media_proxy_url(object.id, :original)
@@ -28,6 +28,7 @@ class REST::MediaAttachmentSerializer < ActiveModel::Serializer
   end
 
   def preview_url
+    return nil if (object.needs_redownload? || object.discarded?) && object.remote_url.present? && !current_user.present?
     if object.needs_redownload? || object.discarded?
       media_proxy_url(object.id, :small)
     elsif object.thumbnail.present?
